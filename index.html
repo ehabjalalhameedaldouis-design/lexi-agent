@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LexiAgent — Autonomous Vocabulary Tutor</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo-dot"></span>
+      <h1>LexiAgent <small>v1.4</small></h1>
+    </div>
+    <div class="controls">
+      <button id="reviewDeckBtn" class="btn-secondary">
+        📚 Review Deck (<span id="deckCount">0</span>)
+      </button>
+      <div class="api-box">
+        <select id="modelSelect" title="Select Gemini Model">
+          <option value="gemini-3.5-flash-lite">gemini-3.5-flash-lite (Fastest)</option>
+          <option value="gemini-3-flash-preview">gemini-3-flash-preview</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+        </select>
+        <input type="password" id="apiKeyInput" placeholder="Enter Gemini API Key..." />
+        <button id="saveKeyBtn" class="btn-primary">Save</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <!-- الجانب الأيسر: مسرح التعلم التفاعلي -->
+    <section class="stage-panel">
+      <div class="search-bar">
+        <input type="text" id="wordInput" placeholder="Enter an English word (e.g., Resilient, Ambiguous)..." />
+        <button id="startWordBtn" class="btn-primary">Start Learning</button>
+      </div>
+
+      <!-- 1. بطاقة الترجمة الأساسية -->
+      <div id="translationCard" class="card hidden">
+        <div class="card-header">
+          <div class="word-title-group">
+            <h2 id="targetWordTitle">Word</h2>
+            <span id="partOfSpeechBadge" class="badge">Noun</span>
+          </div>
+          <div class="action-row">
+            <button id="quickSaveBtn" class="btn-secondary" title="Save to deck">⭐ Save</button>
+            <button id="speakWordBtn" class="btn-icon" title="Listen">🔊</button>
+          </div>
+        </div>
+        <p id="arabicMeaningText" class="arabic-text">الترجمة العربية</p>
+      </div>
+
+      <!-- 2. التوسع اللغوي (يظهر مباشرة تحت الكلمة عند اجتياز التحدي) -->
+      <div id="deepDiveCard" class="card success-card hidden">
+        <div class="card-header">
+          <h3>🌐 Deep Dive & Word Network</h3>
+          <button id="saveToDeckBtn" class="btn-success">⭐ Save Word</button>
+        </div>
+        <div id="altMeaningsSection">
+          <h4>Alternative Meanings</h4>
+          <ul id="altMeaningsList"></ul>
+        </div>
+        <div class="network-grid">
+          <div>
+            <h4>Synonyms (Click to learn)</h4>
+            <div id="synonymsChips" class="chips-container"></div>
+          </div>
+          <div>
+            <h4>Antonyms</h4>
+            <div id="antonymsChips" class="chips-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 3. تحدي كتابة جملة + المثال المساعد مدمج فوق مربع الكتابة مباشرة -->
+      <div id="challengeCard" class="card highlight-card hidden">
+        <h3>✍️ Active Recall Challenge</h3>
+        <p id="challengePromptText" class="muted-text">Write an English sentence using this word:</p>
+
+        <!-- المثال المساعد يظهر هنا مباشرة فوق مربع الكتابة -->
+        <div id="exampleBox" class="inline-example hidden">
+          <div class="example-header">
+            <span>💡 <strong>Guided Example:</strong></span>
+            <button id="speakExampleBtn" class="btn-icon-sm" title="Listen">🔊</button>
+          </div>
+          <p id="guidedExampleEn" class="en-example"></p>
+          <p id="guidedExampleAr" class="arabic-sub"></p>
+        </div>
+
+        <textarea id="userSentenceInput" rows="2" placeholder="Type your sentence here..."></textarea>
+        <div class="action-row">
+          <button id="submitSentenceBtn" class="btn-primary">Submit Sentence</button>
+          <button id="needHelpBtn" class="btn-secondary">I need an example 💡</button>
+        </div>
+        <div id="sentenceFeedbackBox" class="feedback-box hidden"></div>
+      </div>
+    </section>
+
+    <!-- الجانب الأيمن: محادثة الوكيل + سجل التنفيذ -->
+    <aside class="agent-panel">
+      <div class="chat-section">
+        <div class="panel-title">
+          <span>🤖 Autonomous Tutor Agent</span>
+          <span id="statusBadge" class="status-idle">Ready</span>
+        </div>
+        <div id="chatMessages" class="chat-messages">
+          <div class="msg agent-msg">
+            Welcome! Enter your Gemini API Key above, then type any English word to begin.
+          </div>
+        </div>
+        <div class="chat-input-row">
+          <input type="text" id="chatInput" placeholder="Reply to the agent or ask anything..." />
+          <button id="sendChatBtn" class="btn-primary">Send</button>
+        </div>
+      </div>
+
+      <div class="trace-section">
+        <div class="panel-title">⚡ Agent Execution Trace (Single-Turn Tool Calls)</div>
+        <div id="traceLog" class="trace-log">
+          <div class="trace-item system">[System] Fast runtime ready.</div>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <!-- نافذة منبثقة عائمة لحقيبة المراجعة مع زر الاختبار الذكي -->
+  <div id="deckOverlay" class="modal-overlay hidden">
+    <div class="modal-box">
+      <div class="card-header">
+        <h3>📚 Saved Vocabulary Deck</h3>
+        <div class="action-row">
+          <button id="quizDeckBtn" class="btn-success">🎲 Quiz Me</button>
+          <button id="closeDeckBtn" class="btn-secondary">✕ Close</button>
+        </div>
+      </div>
+      <div id="savedWordsList" class="deck-list"></div>
+    </div>
+  </div>
+
+  <script src="agent_tools.js"></script>
+  <script src="agent_core.js"></script>
+</body>
+</html>
